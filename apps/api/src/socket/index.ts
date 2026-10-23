@@ -3,6 +3,8 @@ import { Server, Socket } from 'socket.io';
 import { verifyAccessToken } from '../lib/jwt';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
+import { prisma } from '../config/database';
+import { setSocketServer } from './broadcast';
 
 interface AuthSocket extends Socket {
   userId: string;
@@ -14,6 +16,7 @@ export function initSocket(httpServer: HttpServer): Server {
     cors: { origin: env.FRONTEND_URL, credentials: true },
     transports: ['websocket', 'polling'],
   });
+  setSocketServer(io);
 
   // ─── Auth handshake ───────────────────────────────────────────────
   io.use((socket: any, next) => {
@@ -35,7 +38,9 @@ export function initSocket(httpServer: HttpServer): Server {
     logger.debug({ userId: socket.userId }, 'socket connected');
 
     // Join a workspace room — broadcast presence
-    socket.on('workspace:join', (workspaceId: string) => {
+    socket.on('workspace:join', async (workspaceId: string) => {
+      const membership = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId, userId: socket.userId } } });
+      if (!membership) return;
       socket.join(`ws:${workspaceId}`);
       socket.to(`ws:${workspaceId}`).emit('presence:join', {
         userId: socket.userId,
@@ -53,7 +58,11 @@ export function initSocket(httpServer: HttpServer): Server {
     });
 
     // Note room — collaborative editing
-    socket.on('note:join', (noteId: string) => {
+    socket.on('note:join', async (noteId: string) => {
+      const note = await prisma.note.findUnique({ where: { id: noteId }, select: { workspaceId: true } });
+      if (!note) return;
+      const membership = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: note.workspaceId, userId: socket.userId } } });
+      if (!membership) return;
       socket.join(`note:${noteId}`);
     });
 
@@ -78,7 +87,11 @@ export function initSocket(httpServer: HttpServer): Server {
     });
 
     // Board room — card moves, updates
-    socket.on('board:join', (boardId: string) => {
+    socket.on('board:join', async (boardId: string) => {
+      const board = await prisma.board.findUnique({ where: { id: boardId }, select: { workspaceId: true } });
+      if (!board) return;
+      const membership = await prisma.workspaceMember.findUnique({ where: { workspaceId_userId: { workspaceId: board.workspaceId, userId: socket.userId } } });
+      if (!membership) return;
       socket.join(`board:${boardId}`);
     });
 

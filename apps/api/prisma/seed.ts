@@ -35,26 +35,29 @@ async function main() {
     },
   });
 
-  const board = await prisma.board.create({
+  const existingBoard = await prisma.board.findFirst({
+    where: { workspaceId: workspace.id, name: 'Product Roadmap' },
+    include: { lists: { orderBy: { position: 'asc' } } },
+  });
+  const board = existingBoard ?? await prisma.board.create({
     data: {
       name: 'Product Roadmap',
       workspaceId: workspace.id,
       createdById: alice.id,
-      lists: {
-        create: [
-          { name: 'Backlog',     position: 0 },
-          { name: 'In Progress', position: 1 },
-          { name: 'In Review',   position: 2 },
-          { name: 'Done',        position: 3 },
-        ],
-      },
+      lists: { create: [
+        { name: 'Backlog', position: 0 },
+        { name: 'In Progress', position: 1 },
+        { name: 'In Review', position: 2 },
+        { name: 'Done', position: 3 },
+      ] },
     },
-    include: { lists: true },
+    include: { lists: { orderBy: { position: 'asc' } } },
   });
 
   const [backlog, inProgress] = board.lists;
 
-  await prisma.card.createMany({
+  const existingCards = await prisma.card.count({ where: { list: { boardId: board.id } } });
+  if (!existingCards) await prisma.card.createMany({
     data: [
       { title: 'Design token system',   listId: backlog.id,     createdById: alice.id, position: 0 },
       { title: 'Write unit tests',      listId: backlog.id,     createdById: bob.id,   position: 1 },
@@ -63,7 +66,8 @@ async function main() {
     ],
   });
 
-  await prisma.note.createMany({
+  const existingNotes = await prisma.note.count({ where: { workspaceId: workspace.id } });
+  if (!existingNotes) await prisma.note.createMany({
     data: [
       {
         title: 'Q3 Product Roadmap',

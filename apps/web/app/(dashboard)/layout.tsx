@@ -1,19 +1,25 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { useAuthStore } from '@/store/authStore';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const router    = useRouter();
-  const isAuthed  = useAuthStore((s) => !!s.accessToken);
+  const router = useRouter();
+  const pathname = usePathname();
+  const hasHydrated = useAuthStore((s) => s.hasHydrated);
+  const isAuthed = useAuthStore((s) => !!s.accessToken);
 
   useEffect(() => {
-    if (!isAuthed) router.replace('/login');
-  }, [isAuthed, router]);
+    if (hasHydrated && !isAuthed) router.replace('/login');
+  }, [hasHydrated, isAuthed, router]);
 
-  if (!isAuthed) return null;
+  if (!hasHydrated || !isAuthed) return null;
+
+  if (pathname === '/') {
+    return <div className="h-screen overflow-hidden bg-[#f1f5f7]">{children}</div>;
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">

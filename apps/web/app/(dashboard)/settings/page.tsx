@@ -40,7 +40,7 @@ export default function SettingsPage() {
             </div>
             <div>
               <label className="label">Email</label>
-              <input className="input" defaultValue={user?.email} disabled className="input opacity-60 cursor-not-allowed" />
+              <input className="input opacity-60 cursor-not-allowed" defaultValue={user?.email} disabled />
             </div>
           </div>
           <div className="mt-4">

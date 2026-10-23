@@ -36,6 +36,7 @@ model User {
   boardsCreated     Board[]            @relation("BoardCreator")
   cardsCreated      Card[]             @relation("CardCreator")
   cardAssignments   CardAssignee[]
+  cardComments      CardComment[]
 
   @@index([email])
   @@index([provider, providerId])
@@ -158,6 +159,7 @@ model Card {
   list      List           @relation(fields: [listId], references: [id], onDelete: Cascade)
   createdBy User           @relation("CardCreator", fields: [createdById], references: [id])
   assignees CardAssignee[]
+  comments  CardComment[]
 
   @@index([listId, position])
   @@index([listId, isArchived])
@@ -175,4 +177,18 @@ model CardAssignee {
   @@id([cardId, userId])
   @@index([userId])
   @@map("card_assignees")
+}
+
+model CardComment {
+  id        String   @id @default(uuid())
+  cardId    String   @map("card_id")
+  authorId  String   @map("author_id")
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  card   Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([cardId, createdAt])
+  @@map("card_comments")
 }

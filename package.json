@@ -1,7 +1,11 @@
 {
   "name": "collabspace",
+  "packageManager": "npm@11.11.0",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
@@ -12,7 +16,8 @@
     "db:seed": "cd apps/api && npx prisma db seed"
   },
   "devDependencies": {
+    "ts-node": "^10.9.2",
     "turbo": "^2.0.0",
-    "typescript": "^5.4.0"
+    "typescript": "^5.9.3"
   }
 }

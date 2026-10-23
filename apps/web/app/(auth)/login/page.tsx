@@ -1,22 +1,31 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Spinner } from '@/components/ui';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const router = useRouter();
+  const { login, isAuthed, hasHydrated } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (hasHydrated && isAuthed) router.replace('/');
+  }, [hasHydrated, isAuthed, router]);
+
+  if (!hasHydrated || isAuthed) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     try {
       await login.mutateAsync(form);
-    } catch {
-      setError('Invalid email or password.');
+    } catch (err: any) {
+      const body = err?.response ? await err.response.json().catch(() => ({})) : {};
+      setError(body?.error ?? 'Unable to sign in. Check your connection and try again.');
     }
   };
 

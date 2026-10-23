@@ -1,22 +1,8 @@
 import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/login', '/register'];
-
-export function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-
-  // Allow public paths through
-  if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
-    return NextResponse.next();
-  }
-
-  // Check for auth token in cookie (set by client after login)
-  const token = req.cookies.get('cs-access-token')?.value;
-  if (!token && pathname !== '/') {
-    return NextResponse.redirect(new URL('/login', req.url));
-  }
-
+export function middleware() {
+  // Auth is checked after client session hydration in the route layouts. Avoid
+  // cookie-presence redirects here so expired cookies can recover via refresh.
   return NextResponse.next();
 }
 

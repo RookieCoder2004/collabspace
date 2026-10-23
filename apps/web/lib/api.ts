@@ -1,5 +1,6 @@
 import ky, { type KyInstance, type Options } from 'ky';
 import { useAuthStore } from '@/store/authStore';
+import { refreshSocketAuth } from '@/lib/socket';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -18,19 +19,26 @@ function createClient(): KyInstance {
         async (request, _options, response) => {
           if (response.status !== 401) return response;
 
-          const { refreshToken, setAccessToken, clearAuth } = useAuthStore.getState();
-          if (!refreshToken) { clearAuth(); return response; }
+          const { refreshToken, setTokens, clearAuth } = useAuthStore.getState();
+          if (!refreshToken) {
+            clearAuth();
+            document.cookie = 'cs-access-token=; path=/; max-age=0; samesite=lax';
+            return response;
+          }
 
           try {
             const data = await ky
               .post(`${API_URL}/api/auth/refresh`, { json: { refreshToken } })
-              .json<{ tokens: { accessToken: string } }>();
+              .json<{ tokens: { accessToken: string; refreshToken: string } }>();
 
-            setAccessToken(data.tokens.accessToken);
+            setTokens(data.tokens);
+            document.cookie = `cs-access-token=${encodeURIComponent(data.tokens.accessToken)}; path=/; max-age=900; samesite=lax`;
+            refreshSocketAuth();
             request.headers.set('Authorization', `Bearer ${data.tokens.accessToken}`);
             return ky(request);
           } catch {
             clearAuth();
+            document.cookie = 'cs-access-token=; path=/; max-age=0; samesite=lax';
             return response;
           }
         },

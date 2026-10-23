@@ -1,14 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Spinner } from '@/components/ui';
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const router = useRouter();
+  const { register, isAuthed, hasHydrated } = useAuth();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (hasHydrated && isAuthed) router.replace('/');
+  }, [hasHydrated, isAuthed, router]);
+
+  if (!hasHydrated || isAuthed) return null;
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((prev) => ({ ...prev, [k]: e.target.value }));

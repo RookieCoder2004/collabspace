@@ -2,6 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { get, post, del } from '@/lib/api';
+import { useEffect } from 'react';
+import { getSocket, joinSocketRoom } from '@/lib/socket';
 import type { Workspace, WorkspaceWithMembers } from '@collabspace/types';
 
 export const WS_KEYS = {
@@ -17,11 +19,32 @@ export function useWorkspaces() {
 }
 
 export function useWorkspace(id: string) {
-  return useQuery({
+  const qc = useQueryClient();
+  const query = useQuery({
     queryKey: WS_KEYS.detail(id),
     queryFn:  () => get<WorkspaceWithMembers>(`workspaces/${id}`),
     enabled:  !!id,
   });
+
+  useEffect(() => {
+    if (!id) return;
+    const socket = getSocket();
+    const leaveRoom = joinSocketRoom('workspace:join', 'workspace:leave', id);
+    const onChanged = (payload: { workspaceId: string }) => {
+      if (payload.workspaceId !== id) return;
+      qc.invalidateQueries({ queryKey: WS_KEYS.detail(id) });
+      qc.invalidateQueries({ queryKey: WS_KEYS.list });
+      qc.invalidateQueries({ queryKey: ['boards', id] });
+      qc.invalidateQueries({ queryKey: ['notes', id] });
+    };
+    socket.on('workspace:changed', onChanged);
+    return () => {
+      leaveRoom();
+      socket.off('workspace:changed', onChanged);
+    };
+  }, [id, qc]);
+
+  return query;
 }
 
 export function useCreateWorkspace() {
